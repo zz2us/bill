@@ -1,13 +1,671 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: Dusk (deal 1/3, seed korean-expense-claim-receipt-71c2·fc5402dc·2026-12-02·r0) · redesign: full
+ * nav: single-line sticky slate bar with filename and one periwinkle export pill · signature: horizontal-rule expense reconciliation ledger with apricot flags and bone-well receipt inspection · states: empty, loading, error, full · dusk: fog/periwinkle-apricot/well
+ * axes: dark/grotesk-sans/cool · posture: committed · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P5 H5 E5 S5 R4 V5 · weakest: R, intake dock had boxed cards inside a panel; flattened into one lit-edge slate surface with horizontal rules and a borderless ledger table */
 @import "tailwindcss";
+@import "./tokens.css";
+@import "./base.css" layer(base);
 
-@layer base {
-  body {
-    font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui,
-      Roboto, 'Helvetica Neue', 'Segoe UI', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic',
-      sans-serif;
+.dusk-shell {
+  min-height: 100dvh;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  padding-bottom: var(--space-2xl);
+}
+
+.dusk-container {
+  width: 100%;
+  max-width: var(--container);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+/* Top sticky bar */
+.dusk-nav {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky-nav);
+  background: var(--color-paper);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+}
+
+.dusk-nav-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  min-height: 64px;
+  padding-block: var(--space-sm);
+}
+
+.dusk-brand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+
+.dusk-brand-title {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: var(--display-weight);
+  letter-spacing: var(--tracking-display);
+  color: var(--color-ink);
+  line-height: 1.1;
+}
+
+.dusk-file-tag {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+  border-left: var(--rule-hair) solid var(--color-rule);
+  padding-left: var(--space-sm);
+  white-space: nowrap;
+}
+
+/* Buttons: Dusk pill discipline — one filled periwinkle primary, quiet ghost secondaries */
+.dusk-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  min-height: 38px;
+  padding: 0 var(--space-md);
+  border-radius: var(--radius-pill);
+  border: var(--rule-hair) solid transparent;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition-property: background-color, border-color, color, transform;
+  transition-duration: var(--dur-micro);
+  transition-timing-function: var(--ease-out);
+}
+
+.dusk-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.dusk-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.dusk-btn-primary {
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 color-mix(in oklab, var(--color-light) 35%, transparent);
+}
+
+.dusk-btn-primary:hover:not(:disabled) {
+  background: var(--color-accent-hi);
+}
+
+.dusk-btn-ghost {
+  background: color-mix(in oklab, var(--color-light) 4%, transparent);
+  border-color: var(--color-rule);
+  color: var(--color-ink-2);
+}
+
+.dusk-btn-ghost:hover:not(:disabled) {
+  background: var(--color-paper-3);
+  border-color: var(--color-muted);
+  color: var(--color-ink);
+}
+
+.dusk-btn-quiet {
+  background: transparent;
+  border-color: transparent;
+  color: var(--color-muted);
+  padding-inline: var(--space-sm);
+}
+
+.dusk-btn-quiet:hover:not(:disabled) {
+  background: var(--color-paper-2);
+  color: var(--color-ink);
+}
+
+.dusk-btn-danger-quiet {
+  background: transparent;
+  border-color: transparent;
+  color: var(--color-muted);
+  padding-inline: var(--space-sm);
+}
+
+.dusk-btn-danger-quiet:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--color-error) 12%, transparent);
+  color: var(--color-error);
+}
+
+.dusk-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-inner);
+  border: var(--rule-hair) solid transparent;
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+  transition-property: background-color, border-color, color, transform;
+  transition-duration: var(--dur-micro);
+  transition-timing-function: var(--ease-out);
+}
+
+.dusk-icon-btn:hover:not(:disabled) {
+  background: var(--color-paper-3);
+  color: var(--color-ink);
+}
+
+.dusk-icon-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.dusk-icon-btn-danger:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--color-error) 14%, transparent);
+  color: var(--color-error);
+}
+
+/* Ruled tally & settings header band */
+.dusk-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: var(--space-lg);
+  align-items: end;
+  padding-block: var(--space-lg);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+}
+
+@media (max-width: 64rem) {
+  .dusk-overview {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
   }
 }
 
-.tabular-nums {
+.dusk-tally {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-lg);
+}
+
+.dusk-tally-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  padding-left: var(--space-lg);
+  border-left: var(--rule-hair) solid var(--color-rule);
+}
+
+.dusk-tally-item:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.dusk-tally-label {
+  font-size: var(--text-xs);
+  font-weight: 500;
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+
+.dusk-tally-value {
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: var(--display-weight);
+  letter-spacing: var(--tracking-display);
+  line-height: 1.1;
+  color: var(--color-ink);
   font-variant-numeric: tabular-nums;
+}
+
+.dusk-tally-value-sub {
+  font-size: var(--text-xl);
+  color: var(--color-ink-2);
+}
+
+.dusk-tally-value-apricot {
+  font-size: var(--text-xl);
+  color: var(--color-accent-2);
+}
+
+.dusk-unit {
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  color: var(--color-muted);
+  margin-left: var(--space-3xs);
+}
+
+/* Compact inline settings */
+.dusk-settings-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-sm);
+}
+
+@media (max-width: 48rem) {
+  .dusk-settings-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.dusk-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  min-width: 0;
+}
+
+.dusk-label {
+  font-size: var(--text-xs);
+  font-weight: 500;
+  color: var(--color-muted);
+}
+
+.dusk-input,
+.dusk-select {
+  width: 100%;
+  min-height: 38px;
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--radius-inner);
+  border: var(--rule-hair) solid var(--color-rule);
+  background: var(--color-paper-2);
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+  line-height: 1.3;
+  transition-property: background-color, border-color;
+  transition-duration: var(--dur-micro);
+  transition-timing-function: var(--ease-out);
+}
+
+.dusk-input::placeholder {
+  color: var(--color-muted);
+  opacity: 0.72;
+}
+
+.dusk-input:hover,
+.dusk-select:hover {
+  border-color: var(--color-muted);
+}
+
+.dusk-input:focus-visible,
+.dusk-select:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -1px;
+  background: var(--color-paper-3);
+}
+
+.dusk-select option {
+  background: var(--color-paper-2);
+  color: var(--color-ink);
+}
+
+/* Lit-edge smoked slate surface (single containment layer, never nested cards) */
+.dusk-surface {
+  background: var(--color-paper-2);
+  border-radius: var(--radius-card);
+  box-shadow: var(--glass-hi), var(--shadow-card);
+  padding: var(--space-lg);
+}
+
+.dusk-intake-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: var(--space-lg);
+  align-items: stretch;
+}
+
+@media (max-width: 56rem) {
+  .dusk-intake-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.dusk-dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  min-height: 144px;
+  padding: var(--space-lg);
+  border-radius: var(--radius-inner);
+  border: var(--rule-hair) dashed var(--color-muted);
+  background: color-mix(in oklab, var(--color-light) 3%, transparent);
+  text-align: center;
+  cursor: pointer;
+  transition-property: background-color, border-color;
+  transition-duration: var(--dur-micro);
+  transition-timing-function: var(--ease-out);
+}
+
+.dusk-dropzone:hover,
+.dusk-dropzone-active {
+  border-color: var(--color-accent);
+  background: color-mix(in oklab, var(--color-accent) 10%, transparent);
+}
+
+.dusk-dropzone:active {
+  transform: translateY(1px);
+}
+
+/* Quick memo chips */
+.dusk-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  min-height: 30px;
+  padding: 0 var(--space-sm);
+  border-radius: var(--radius-pill);
+  border: var(--rule-hair) solid var(--color-rule);
+  background: color-mix(in oklab, var(--color-light) 4%, transparent);
+  color: var(--color-ink-2);
+  font-size: var(--text-xs);
+  line-height: 1;
+  transition-property: background-color, border-color, color;
+  transition-duration: var(--dur-micro);
+  transition-timing-function: var(--ease-out);
+}
+
+.dusk-chip:hover {
+  border-color: var(--color-muted);
+  color: var(--color-ink);
+}
+
+.dusk-chip-active {
+  border-color: var(--color-accent);
+  background: color-mix(in oklab, var(--color-accent) 16%, transparent);
+  color: var(--color-ink);
+}
+
+.dusk-chip-btn {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  cursor: pointer;
+  line-height: 1.2;
+}
+
+.dusk-chip-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+
+.dusk-chip-remove:hover {
+  color: var(--color-ink);
+  background: color-mix(in oklab, var(--color-light) 10%, transparent);
+}
+
+/* Ruled intake queue rows (inside dusk-surface, separated by hairlines — no nested cards) */
+.dusk-queue {
+  margin-top: var(--space-lg);
+  padding-top: var(--space-md);
+  border-top: var(--rule-hair) solid color-mix(in oklab, var(--color-light) 7%, transparent);
+}
+
+.dusk-queue-row {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) minmax(0, 1.15fr) auto;
+  gap: var(--space-md);
+  align-items: center;
+  padding-block: var(--space-sm);
+  border-bottom: var(--rule-hair) solid color-mix(in oklab, var(--color-light) 7%, transparent);
+}
+
+.dusk-queue-row:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+@media (max-width: 48rem) {
+  .dusk-queue-row {
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+  }
+  .dusk-queue-memo {
+    grid-column: 1 / -1;
+  }
+}
+
+.dusk-thumb {
+  position: relative;
+  width: 48px;
+  height: 58px;
+  border-radius: var(--radius-inner);
+  border: var(--rule-hair) solid var(--color-rule);
+  background: var(--color-well);
+  overflow: hidden;
+  padding: 0;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.dusk-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.dusk-progress-track {
+  height: 3px;
+  width: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--color-paper-3);
+  overflow: hidden;
+  margin-top: var(--space-xs);
+}
+
+.dusk-progress-fill {
+  height: 100%;
+  width: 100%;
+  background: var(--color-accent);
+  transform-origin: left center;
+  transition-property: transform;
+  transition-duration: var(--dur-short);
+  transition-timing-function: var(--ease-out);
+}
+
+/* Signature: Borderless horizontal-rule expense reconciliation ledger table */
+.dusk-ledger-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border-top: var(--rule-hair) solid var(--color-rule);
+}
+
+.dusk-ledger {
+  width: 100%;
+  min-width: 1140px;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: var(--text-sm);
+}
+
+.dusk-ledger thead th {
+  padding: var(--space-sm) var(--space-xs);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+
+.dusk-ledger tbody tr {
+  border-bottom: var(--rule-hair) solid color-mix(in oklab, var(--color-light) 7%, transparent);
+  transition-property: background-color;
+  transition-duration: var(--dur-micro);
+  transition-timing-function: var(--ease-out);
+}
+
+.dusk-ledger tbody tr:hover {
+  background: var(--color-paper-2);
+}
+
+.dusk-ledger tbody tr.dusk-row-flagged {
+  background: color-mix(in oklab, var(--color-accent-2) 9%, transparent);
+}
+
+.dusk-ledger tbody tr.dusk-row-flagged:hover {
+  background: color-mix(in oklab, var(--color-accent-2) 14%, transparent);
+}
+
+.dusk-ledger td {
+  padding: var(--space-xs) var(--space-2xs);
+  vertical-align: middle;
+}
+
+.dusk-cell-input,
+.dusk-cell-select {
+  width: 100%;
+  min-height: 34px;
+  padding: var(--space-2xs) var(--space-xs);
+  border-radius: var(--radius-inner);
+  border: var(--rule-hair) solid transparent;
+  background: transparent;
+  color: var(--color-ink);
+  font-size: var(--text-xs);
+  line-height: 1.3;
+  transition-property: background-color, border-color;
+  transition-duration: var(--dur-micro);
+  transition-timing-function: var(--ease-out);
+}
+
+.dusk-cell-input:hover,
+.dusk-cell-select:hover {
+  border-color: var(--color-rule);
+  background: var(--color-paper-2);
+}
+
+.dusk-cell-input:focus-visible,
+.dusk-cell-select:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -1px;
+  background: var(--color-paper-3);
+  border-color: transparent;
+}
+
+.dusk-cell-select option {
+  background: var(--color-paper-2);
+  color: var(--color-ink);
+}
+
+.dusk-cell-warn {
+  border-color: color-mix(in oklab, var(--color-accent-2) 60%, transparent);
+  background: color-mix(in oklab, var(--color-accent-2) 10%, transparent);
+}
+
+.dusk-cell-memo {
+  border-color: color-mix(in oklab, var(--color-light) 9%, transparent);
+  background: color-mix(in oklab, var(--color-light) 3%, transparent);
+}
+
+.dusk-cell-dup-flagged {
+  color: var(--color-accent-2);
+  font-weight: 500;
+}
+
+.dusk-empty-ledger {
+  padding: var(--space-2xl) var(--space-lg);
+  border-top: var(--rule-hair) solid var(--color-rule);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+  text-align: center;
+}
+
+/* Modal + Dusk Bone Well for bright receipt images */
+.dusk-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-md);
+  background: color-mix(in oklab, var(--color-shade) 78%, transparent);
+}
+
+.dusk-modal {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 960px;
+  max-height: 90dvh;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
+  color: var(--color-ink);
+  box-shadow: var(--glass-hi), var(--shadow-card);
+}
+
+.dusk-bone-well {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 320px;
+  padding: var(--space-md);
+  border-radius: var(--radius-inner);
+  background: var(--color-well);
+  color: var(--color-well-ink);
+}
+
+.dusk-bone-well img {
+  max-height: 520px;
+  width: auto;
+  border-radius: var(--space-xs);
+  background: var(--color-card);
+  box-shadow: 0 12px 30px -12px color-mix(in oklab, var(--color-shade) 35%, transparent);
+}
+
+/* Status banner / toast */
+.dusk-toast {
+  position: fixed;
+  right: var(--space-lg);
+  bottom: var(--space-lg);
+  z-index: var(--z-toast);
+  max-width: 380px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-inner);
+  background: var(--color-paper-3);
+  color: var(--color-ink);
+  box-shadow: var(--glass-hi), var(--shadow-card);
+  font-size: var(--text-xs);
+  font-weight: 500;
+}
+
+.dusk-toast-error {
+  border: var(--rule-hair) solid color-mix(in oklab, var(--color-error) 55%, transparent);
+}
+
+.dusk-toast-success {
+  border: var(--rule-hair) solid color-mix(in oklab, var(--color-accent) 55%, transparent);
+}
+
+.dusk-toast-info {
+  border: var(--rule-hair) solid color-mix(in oklab, var(--color-accent-2) 55%, transparent);
+}
+
+/* Spin loader respects reduced motion via .keep-motion in base.css */
+@keyframes dusk-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.dusk-spin {
+  animation: dusk-spin 900ms linear infinite;
 }

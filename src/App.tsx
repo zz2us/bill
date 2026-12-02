@@ -6,14 +6,9 @@ import {
   Trash2,
   FolderUp,
   Loader2,
-  CheckCircle2,
+  Check,
   AlertCircle,
-  Sparkles,
-  Receipt,
-  ClipboardPaste,
   X,
-  Eye,
-  Tag,
 } from 'lucide-react';
 import type { ExpenseRow, UserSettings } from './types';
 import { recognizeReceiptImage } from './lib/ocr';
@@ -57,7 +52,6 @@ export default function App() {
   const imageInputRef = useRef<HTMLInputElement>(null);
   const excelInputRef = useRef<HTMLInputElement>(null);
 
-  // Persist settings & rows automatically
   useEffect(() => {
     saveSettings(settings);
   }, [settings]);
@@ -134,7 +128,6 @@ export default function App() {
         sortExpenseRows(recomputeDuplicates([...createdEntries.map((e) => e.row), ...prev]))
       );
 
-      // Process each receipt with Tesseract.js OCR
       for (const { file, row } of createdEntries) {
         setRows((prev) =>
           prev.map((r) => (r.id === row.id ? { ...r, ocrStatus: 'processing', ocrProgress: 5 } : r))
@@ -164,7 +157,7 @@ export default function App() {
                   amount: parsed.amount || r.amount,
                   vat: parsed.vat,
                   rawOcrText: parsed.rawText,
-                  ocrStatus: parsed.warnings.length > 0 ? ('done' as const) : ('done' as const),
+                  ocrStatus: 'done' as const,
                   ocrProgress: 100,
                   ocrError: parsed.warnings.length > 0 ? parsed.warnings.join(' ') : undefined,
                 };
@@ -194,16 +187,10 @@ export default function App() {
             );
           });
       }
-
-      showToast(
-        `${files.length}장의 영수증을 분석 중입니다. 각 카드에서 메모를 바로 작성할 수 있어요.`,
-        'info'
-      );
     },
     [settings, uploadMemo, showToast]
   );
 
-  // Support Ctrl+V image paste anywhere when not focused on text input with clipboard text
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
       const items = e.clipboardData?.items;
@@ -271,7 +258,6 @@ export default function App() {
     });
     setRows([]);
     setInspectedRowId(null);
-    showToast('모든 내역을 초기화했습니다.', 'info');
   };
 
   const handleExport = (format: 'xls' | 'xlsx') => {
@@ -283,19 +269,18 @@ export default function App() {
       (r) => r.ocrStatus === 'processing' || r.ocrStatus === 'pending'
     );
     if (stillRunning) {
-      showToast('아직 인식 중인 영수증이 있습니다. 잠시 후 다시 다운로드해 주세요.', 'error');
+      showToast('아직 인식 중인 영수증이 있습니다. 잠시 후 다시 시도해 주세요.', 'error');
       return;
     }
     downloadExpenseExcel(rows, settings, format);
     const name = buildExportFileName(rows, settings, format);
-    showToast(`'${name}' 파일을 다운로드했습니다!`, 'success');
+    showToast(`‘${name}’ 파일을 저장했습니다.`, 'success');
   };
 
   const handleApplyUserNameToAll = () => {
     const targetName = settings.userName.trim();
     if (!targetName || rows.length === 0) return;
     setRows((prev) => prev.map((r) => ({ ...r, userName: targetName })));
-    showToast(`모든 행의 사용자를 '${targetName}'(으)로 일괄 변경했습니다.`, 'success');
   };
 
   const handleAddQuickMemo = () => {
@@ -316,7 +301,6 @@ export default function App() {
     }));
   };
 
-  // Recent uploaded receipt cards (with image preview in current session)
   const sessionReceiptCards = useMemo(
     () =>
       rows
@@ -352,22 +336,13 @@ export default function App() {
   );
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-16">
-      {/* Top Sticky Header */}
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white shadow-xs">
-              <Receipt className="h-5 w-5" />
-            </div>
-            <div>
-              <h1 className="text-base font-bold tracking-tight text-slate-900 sm:text-lg">
-                경비청구 영수증 정리기
-              </h1>
-              <p className="text-xs text-slate-500">
-                영수증 업로드 → 자동 인식 → <span className="font-medium text-slate-700">{exportPreviewName}</span>
-              </p>
-            </div>
+    <div className="dusk-shell">
+      {/* Top Sticky Bar */}
+      <header className="dusk-nav">
+        <div className="dusk-container dusk-nav-inner">
+          <div className="dusk-brand">
+            <h1 className="dusk-brand-title">경비청구 영수증 정리기</h1>
+            <span className="dusk-file-tag">{exportPreviewName}</span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -381,9 +356,9 @@ export default function App() {
             <button
               type="button"
               onClick={() => excelInputRef.current?.click()}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition hover:border-slate-300 hover:bg-slate-50"
+              className="dusk-btn dusk-btn-ghost"
             >
-              <FolderUp className="h-4 w-4 text-slate-500" />
+              <FolderUp className="h-4 w-4" aria-hidden="true" />
               기존 엑셀 불러오기
             </button>
 
@@ -391,84 +366,123 @@ export default function App() {
               type="button"
               onClick={() => handleExport('xlsx')}
               disabled={rows.length === 0 || stats.processingCount > 0}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-45"
+              className="dusk-btn dusk-btn-ghost"
             >
-              <FileSpreadsheet className="h-4 w-4" />
-              .xlsx 다운로드
+              <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
+              .xlsx 저장
             </button>
 
             <button
               type="button"
               onClick={() => handleExport('xls')}
               disabled={rows.length === 0 || stats.processingCount > 0}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-45"
+              className="dusk-btn dusk-btn-primary"
             >
-              <FileSpreadsheet className="h-4 w-4" />
+              <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
               .xls 다운로드
             </button>
           </div>
         </div>
       </header>
 
-      {/* Floating Toast */}
+      {/* Status toast (errors and download feedback) */}
       {toast && (
-        <div className="fixed right-4 bottom-5 z-50 max-w-sm animate-in fade-in slide-in-from-bottom-2">
-          <div
-            className={`flex items-center gap-2.5 rounded-xl px-4 py-3 text-xs font-medium shadow-lg ${
-              toast.type === 'success'
-                ? 'bg-emerald-600 text-white'
-                : toast.type === 'error'
-                  ? 'bg-rose-600 text-white'
-                  : 'bg-slate-900 text-white'
-            }`}
-          >
-            {toast.type === 'success' ? (
-              <CheckCircle2 className="h-4 w-4 shrink-0" />
-            ) : toast.type === 'error' ? (
-              <AlertCircle className="h-4 w-4 shrink-0" />
-            ) : (
-              <Sparkles className="h-4 w-4 shrink-0" />
-            )}
-            <span>{toast.message}</span>
-          </div>
+        <div
+          role="status"
+          className={`dusk-toast ${
+            toast.type === 'error'
+              ? 'dusk-toast-error'
+              : toast.type === 'success'
+                ? 'dusk-toast-success'
+                : 'dusk-toast-info'
+          }`}
+        >
+          {toast.type === 'error' ? (
+            <AlertCircle className="h-4 w-4 shrink-0 text-error" aria-hidden="true" />
+          ) : (
+            <Check className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
+          )}
+          <span>{toast.message}</span>
         </div>
       )}
 
-      <main className="mx-auto flex max-w-7xl flex-col gap-6 px-4 pt-6 sm:px-6">
-        {/* Settings Bar */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div className="flex flex-col gap-1">
-              <label className="text-[11px] font-semibold text-slate-500">기본 사용자명</label>
+      <main className="dusk-container flex flex-col gap-8">
+        {/* Band 1: Ruled Ledger Tally + Inline Settings */}
+        <section className="dusk-overview" aria-label="청구 요약 및 기본 설정">
+          <div className="dusk-tally">
+            <div className="dusk-tally-item">
+              <span className="dusk-tally-label">총 청구 금액</span>
+              <span className="dusk-tally-value">
+                {formatKRW(stats.totalAmount)}
+                <span className="dusk-unit">원</span>
+              </span>
+            </div>
+
+            <div className="dusk-tally-item">
+              <span className="dusk-tally-label">부가세 합계</span>
+              <span className="dusk-tally-value dusk-tally-value-sub">
+                {formatKRW(stats.totalVat)}
+                <span className="dusk-unit">원</span>
+              </span>
+            </div>
+
+            <div className="dusk-tally-item">
+              <span className="dusk-tally-label">정리된 내역</span>
+              <span className="dusk-tally-value dusk-tally-value-sub">
+                {stats.count}
+                <span className="dusk-unit">건</span>
+              </span>
+            </div>
+
+            {stats.dupCount > 0 && (
+              <div className="dusk-tally-item">
+                <span className="dusk-tally-label">중복 확인 필요</span>
+                <span className="dusk-tally-value dusk-tally-value-apricot">
+                  {stats.dupCount}
+                  <span className="dusk-unit">건</span>
+                </span>
+              </div>
+            )}
+          </div>
+
+          <div className="dusk-settings-grid">
+            <div className="dusk-field">
+              <label htmlFor="setting-user" className="dusk-label">
+                사용자
+              </label>
               <div className="flex gap-1.5">
                 <input
+                  id="setting-user"
                   type="text"
                   value={settings.userName}
                   onChange={(e) => setSettings((s) => ({ ...s, userName: e.target.value }))}
                   placeholder="한지우"
-                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-medium focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none"
+                  className="dusk-input"
                 />
                 {rows.length > 0 && (
                   <button
                     type="button"
                     onClick={handleApplyUserNameToAll}
-                    title="현재 표 전체에 사용자명 일괄 적용"
-                    className="shrink-0 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-100"
+                    title="표 전체에 사용자명 일괄 적용"
+                    className="dusk-btn dusk-btn-ghost px-2.5 text-xs"
                   >
-                    전체적용
+                    일괄
                   </button>
                 )}
               </div>
             </div>
 
-            <div className="flex flex-col gap-1">
-              <label className="text-[11px] font-semibold text-slate-500">청구 월 (파일명)</label>
+            <div className="dusk-field">
+              <label htmlFor="setting-month" className="dusk-label">
+                청구 월
+              </label>
               <select
+                id="setting-month"
                 value={settings.claimMonth}
                 onChange={(e) => setSettings((s) => ({ ...s, claimMonth: e.target.value }))}
-                className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none"
+                className="dusk-select"
               >
-                <option value="">자동 감지 (영수증 날짜 기준)</option>
+                <option value="">자동 감지</option>
                 {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
                   <option key={m} value={String(m)}>
                     {m}월
@@ -477,12 +491,15 @@ export default function App() {
               </select>
             </div>
 
-            <div className="flex flex-col gap-1">
-              <label className="text-[11px] font-semibold text-slate-500">기본 증빙구분</label>
+            <div className="dusk-field">
+              <label htmlFor="setting-evidence" className="dusk-label">
+                증빙구분
+              </label>
               <select
+                id="setting-evidence"
                 value={settings.evidenceType}
                 onChange={(e) => setSettings((s) => ({ ...s, evidenceType: e.target.value }))}
-                className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none"
+                className="dusk-select"
               >
                 <option value="개인카드">개인카드</option>
                 <option value="법인카드">법인카드</option>
@@ -491,12 +508,15 @@ export default function App() {
               </select>
             </div>
 
-            <div className="flex flex-col gap-1">
-              <label className="text-[11px] font-semibold text-slate-500">기본 지급상태</label>
+            <div className="dusk-field">
+              <label htmlFor="setting-status" className="dusk-label">
+                지급상태
+              </label>
               <select
+                id="setting-status"
                 value={settings.paymentStatus}
                 onChange={(e) => setSettings((s) => ({ ...s, paymentStatus: e.target.value }))}
-                className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none"
+                className="dusk-select"
               >
                 <option value="지급대기">지급대기</option>
                 <option value="지급완료">지급완료</option>
@@ -505,236 +525,228 @@ export default function App() {
           </div>
         </section>
 
-        {/* Upload + Memo Composer Section */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs">
-          <div className="mb-4 flex flex-col gap-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <label
-                htmlFor="upload-memo-input"
-                className="flex items-center gap-1.5 text-sm font-bold text-slate-800"
-              >
-                <Tag className="h-4 w-4 text-blue-600" />
-                1. 영수증 메모 작성 <span className="text-xs font-normal text-slate-400">(사진 올린 뒤 개별 수정도 가능)</span>
-              </label>
-              <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600">
-                <ClipboardPaste className="h-3 w-3" />
-                Ctrl+V 캡처 붙여넣기 지원
-              </span>
-            </div>
-
-            <div className="flex gap-2">
-              <input
-                id="upload-memo-input"
-                type="text"
-                value={uploadMemo}
-                onChange={(e) => setUploadMemo(e.target.value)}
-                placeholder="예: 국가보안기술연구소 외근 조식 (입력한 메모가 올리는 영수증에 자동 적용됩니다)"
-                className="w-full rounded-xl border border-slate-300 bg-slate-50/60 px-4 py-2.5 text-sm transition focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:outline-none"
-              />
-              {uploadMemo && (
-                <button
-                  type="button"
-                  onClick={() => setUploadMemo('')}
-                  className="rounded-xl border border-slate-200 px-3 text-xs text-slate-500 hover:bg-slate-100"
-                >
-                  지우기
-                </button>
-              )}
-            </div>
-
-            {/* Quick Memo Chips */}
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="mr-1 text-[11px] font-medium text-slate-400">자주 쓰는 메모:</span>
-              {settings.quickMemos.map((qm) => (
-                <span
-                  key={qm}
-                  className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs transition ${
-                    uploadMemo === qm
-                      ? 'border-blue-500 bg-blue-50 font-semibold text-blue-700'
-                      : 'border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:bg-blue-50/50'
-                  }`}
-                >
-                  <button type="button" onClick={() => setUploadMemo(qm)}>
-                    {qm}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveQuickMemo(qm)}
-                    className="ml-0.5 text-slate-300 hover:text-slate-600"
-                    title="자주 쓰는 메모 삭제"
-                  >
-                    <X className="h-3 w-3" />
-                  </button>
-                </span>
-              ))}
-
-              {showQuickMemoInput ? (
-                <div className="inline-flex items-center gap-1">
+        {/* Band 2: Lit-edge Smoked Slate Intake Dock (Memo + Receipt Upload + Ruled Queue) */}
+        <section className="dusk-surface" aria-label="영수증 업로드 및 메모 작성">
+          <div className="dusk-intake-grid">
+            {/* Left: Memo Composer */}
+            <div className="flex flex-col justify-between gap-4 min-w-0">
+              <div className="flex flex-col gap-2">
+                <label htmlFor="upload-memo-input" className="text-sm font-medium text-ink">
+                  영수증 메모
+                </label>
+                <div className="flex gap-2">
                   <input
+                    id="upload-memo-input"
                     type="text"
-                    value={newQuickMemo}
-                    onChange={(e) => setNewQuickMemo(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') handleAddQuickMemo();
-                      if (e.key === 'Escape') setShowQuickMemoInput(false);
-                    }}
-                    placeholder="새 프리셋 입력"
-                    autoFocus
-                    className="w-36 rounded-full border border-blue-400 px-2.5 py-0.5 text-xs focus:outline-none"
+                    value={uploadMemo}
+                    onChange={(e) => setUploadMemo(e.target.value)}
+                    placeholder="예: 국가보안기술연구소 외근 조식"
+                    className="dusk-input"
                   />
+                  {uploadMemo && (
+                    <button
+                      type="button"
+                      onClick={() => setUploadMemo('')}
+                      className="dusk-btn dusk-btn-ghost px-3 text-xs"
+                    >
+                      지우기
+                    </button>
+                  )}
+                </div>
+                <p className="text-xs text-muted">
+                  먼저 메모를 적고 사진을 올리거나, 여러 장을 올린 뒤 아래 목록에서 사진마다 따로 적을 수 있습니다.
+                </p>
+              </div>
+
+              {/* Quick Memo Presets */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                {settings.quickMemos.map((qm) => (
+                  <span
+                    key={qm}
+                    className={`dusk-chip ${uploadMemo === qm ? 'dusk-chip-active' : ''}`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setUploadMemo(qm)}
+                      className="dusk-chip-btn"
+                    >
+                      {qm}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveQuickMemo(qm)}
+                      className="dusk-chip-remove"
+                      aria-label={`${qm} 프리셋 삭제`}
+                    >
+                      <X className="h-3 w-3" aria-hidden="true" />
+                    </button>
+                  </span>
+                ))}
+
+                {showQuickMemoInput ? (
+                  <div className="inline-flex items-center gap-1.5">
+                    <input
+                      type="text"
+                      aria-label="새 메모 프리셋"
+                      value={newQuickMemo}
+                      onChange={(e) => setNewQuickMemo(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') handleAddQuickMemo();
+                        if (e.key === 'Escape') setShowQuickMemoInput(false);
+                      }}
+                      placeholder="새 메모 추가"
+                      autoFocus
+                      className="dusk-input min-h-[30px] w-40 py-1 text-xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleAddQuickMemo}
+                      className="dusk-btn dusk-btn-ghost min-h-[30px] px-3 text-xs"
+                    >
+                      저장
+                    </button>
+                  </div>
+                ) : (
                   <button
                     type="button"
-                    onClick={handleAddQuickMemo}
-                    className="rounded-full bg-blue-600 px-2.5 py-0.5 text-xs font-semibold text-white"
+                    onClick={() => setShowQuickMemoInput(true)}
+                    className="dusk-chip cursor-pointer"
                   >
-                    추가
+                    <Plus className="h-3 w-3" aria-hidden="true" />
+                    자주 쓰는 메모 추가
                   </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setShowQuickMemoInput(true)}
-                  className="inline-flex items-center gap-0.5 rounded-full border border-dashed border-slate-300 px-2.5 py-1 text-xs text-slate-500 hover:border-blue-400 hover:text-blue-600"
-                >
-                  <Plus className="h-3 w-3" />
-                  추가
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Drop Zone */}
-          <input
-            ref={imageInputRef}
-            type="file"
-            accept="image/*"
-            multiple
-            onChange={(e) => {
-              if (e.target.files) handleFilesSelected(e.target.files);
-              e.target.value = '';
-            }}
-            className="hidden"
-          />
-          <div
-            role="button"
-            tabIndex={0}
-            onClick={() => imageInputRef.current?.click()}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') imageInputRef.current?.click();
-            }}
-            onDragOver={(e) => {
-              e.preventDefault();
-              setIsDragging(true);
-            }}
-            onDragLeave={() => setIsDragging(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setIsDragging(false);
-              if (e.dataTransfer.files) handleFilesSelected(e.dataTransfer.files);
-            }}
-            className={`flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-9 text-center transition ${
-              isDragging
-                ? 'border-blue-500 bg-blue-50/70'
-                : 'border-slate-300 bg-slate-50/60 hover:border-blue-400 hover:bg-blue-50/30'
-            }`}
-          >
-            <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-100 text-blue-600">
-              <Upload className="h-6 w-6" />
-            </div>
-            <p className="text-sm font-bold text-slate-800">
-              2. 영수증 사진을 끌어다 놓거나 클릭해서 올리세요 (여러 장 동시 업로드 가능)
-            </p>
-            <p className="mt-1 text-xs text-slate-500">
-              모바일 카드 영수증 캡처 지원 · 모든 인식은 내 브라우저에서만 처리되어 외부로 전송되지 않습니다
-            </p>
-          </div>
-
-          {/* Session Uploaded Receipt Cards (for instant per-receipt memo editing & OCR progress) */}
-          {sessionReceiptCards.length > 0 && (
-            <div className="mt-5">
-              <div className="mb-2.5 flex items-center justify-between">
-                <h3 className="text-xs font-bold text-slate-700">
-                  이번에 올린 영수증 ({sessionReceiptCards.length}장) — 각 사진의 메모를 바로 입력·수정하세요
-                </h3>
+                )}
               </div>
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+            </div>
+
+            {/* Right: Receipt Dropzone */}
+            <div className="flex flex-col min-w-0">
+              <input
+                ref={imageInputRef}
+                type="file"
+                accept="image/*"
+                multiple
+                onChange={(e) => {
+                  if (e.target.files) handleFilesSelected(e.target.files);
+                  e.target.value = '';
+                }}
+                className="hidden"
+              />
+              <div
+                role="button"
+                tabIndex={0}
+                onClick={() => imageInputRef.current?.click()}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') imageInputRef.current?.click();
+                }}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setIsDragging(true);
+                }}
+                onDragLeave={() => setIsDragging(false)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setIsDragging(false);
+                  if (e.dataTransfer.files) handleFilesSelected(e.dataTransfer.files);
+                }}
+                className={`dusk-dropzone ${isDragging ? 'dusk-dropzone-active' : ''}`}
+              >
+                <Upload className="h-5 w-5 text-accent" aria-hidden="true" />
+                <span className="text-sm font-medium text-ink">
+                  영수증 사진 올리기 (드래그, 클릭, Ctrl+V 붙여넣기)
+                </span>
+                <span className="text-xs text-muted">
+                  여러 장을 한꺼번에 올려도 브라우저 내에서만 안전하게 인식됩니다.
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Ruled Queue of Uploaded Receipts in Current Session */}
+          {sessionReceiptCards.length > 0 && (
+            <div className="dusk-queue">
+              <div className="mb-2 flex items-center justify-between">
+                <h2 className="text-sm font-medium text-ink-2">
+                  방금 올린 영수증 ({sessionReceiptCards.length}장)
+                </h2>
+                <span className="text-xs text-muted">
+                  사진을 누르면 원본 영수증과 나란히 대조할 수 있습니다.
+                </span>
+              </div>
+
+              <div>
                 {sessionReceiptCards.map((item) => {
                   const isBusy = item.ocrStatus === 'processing' || item.ocrStatus === 'pending';
-                  const stageText = ocrStageMap[item.id] || '대기 중...';
+                  const stageText = ocrStageMap[item.id] || '대기 중…';
+                  const scale = Math.max(0.08, (item.ocrProgress ?? 8) / 100);
 
                   return (
-                    <div
-                      key={item.id}
-                      className="flex gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-3 transition hover:border-blue-200 hover:bg-white"
-                    >
+                    <div key={item.id} className="dusk-queue-row">
                       <button
                         type="button"
                         onClick={() => setInspectedRowId(item.id)}
-                        className="group relative h-24 w-18 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-white"
+                        className="dusk-thumb"
                         title="원본 크게 보기"
+                        aria-label={`${item.merchant || '영수증'} 원본 크게 보기`}
                       >
-                        <img
-                          src={item.imagePreviewUrl}
-                          alt={item.merchant || '영수증'}
-                          className="h-full w-full object-cover"
-                        />
-                        <span className="absolute inset-0 flex items-center justify-center bg-slate-900/0 text-white opacity-0 transition group-hover:bg-slate-900/45 group-hover:opacity-100">
-                          <Eye className="h-4 w-4" />
-                        </span>
+                        <img src={item.imagePreviewUrl} alt="" />
                       </button>
 
-                      <div className="flex min-w-0 flex-1 flex-col justify-between gap-1.5">
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            {isBusy ? (
-                              <div className="flex items-center gap-1.5 text-xs font-semibold text-blue-600">
-                                <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
-                                <span className="truncate">
-                                  {stageText} {item.ocrProgress ?? 0}%
-                                </span>
-                              </div>
-                            ) : (
-                              <>
-                                <p className="truncate text-xs font-bold text-slate-800">
-                                  {item.merchant || '(업체명 확인 필요)'}
-                                </p>
-                                <p className="text-[11px] text-slate-500 tabular-nums">
-                                  {item.usedAt || '일시 미인식'} ·{' '}
-                                  <span className="font-semibold text-slate-800">
-                                    {formatKRW(item.amount)}원
-                                  </span>
-                                  {item.vat > 0 && ` (부가세 ${formatKRW(item.vat)}원)`}
-                                </p>
-                              </>
-                            )}
+                      <div className="min-w-0">
+                        {isBusy ? (
+                          <div>
+                            <div className="flex items-center gap-2 text-xs font-medium text-accent">
+                              <Loader2
+                                className="h-3.5 w-3.5 shrink-0 dusk-spin keep-motion"
+                                aria-hidden="true"
+                              />
+                              <span className="truncate">
+                                {stageText} {item.ocrProgress ?? 0}%
+                              </span>
+                            </div>
+                            <div className="dusk-progress-track">
+                              <div
+                                className="dusk-progress-fill"
+                                style={{ transform: `scaleX(${scale})` }}
+                              />
+                            </div>
                           </div>
-                          <button
-                            type="button"
-                            onClick={() => deleteRow(item.id)}
-                            className="shrink-0 rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-500"
-                            title="삭제"
-                          >
-                            <X className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-
-                        {isBusy && (
-                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
-                            <div
-                              className="h-full rounded-full bg-blue-600 transition-all duration-300"
-                              style={{ width: `${Math.max(8, item.ocrProgress ?? 8)}%` }}
-                            />
+                        ) : (
+                          <div className="flex flex-col gap-0.5">
+                            <span className="truncate text-sm font-medium text-ink">
+                              {item.merchant || '업체명 확인 필요'}
+                            </span>
+                            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-xs text-muted num">
+                              <span>{item.usedAt || '일시 미인식'}</span>
+                              <span className="font-medium text-ink-2">
+                                {formatKRW(item.amount)}원
+                              </span>
+                              {item.vat > 0 && <span>부가세 {formatKRW(item.vat)}원</span>}
+                            </div>
                           </div>
                         )}
+                      </div>
 
+                      <div className="dusk-queue-memo min-w-0">
                         <input
                           type="text"
+                          aria-label={`${item.merchant || '영수증'} 메모`}
                           value={item.memo}
                           onChange={(e) => updateRow(item.id, { memo: e.target.value })}
-                          placeholder="이 영수증의 메모 입력..."
-                          className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none"
+                          placeholder="이 영수증의 메모를 입력하세요"
+                          className="dusk-input"
                         />
                       </div>
+
+                      <button
+                        type="button"
+                        onClick={() => deleteRow(item.id)}
+                        className="dusk-icon-btn dusk-icon-btn-danger"
+                        title="삭제"
+                        aria-label={`${item.merchant || '영수증'} 삭제`}
+                      >
+                        <X className="h-4 w-4" aria-hidden="true" />
+                      </button>
                     </div>
                   );
                 })}
@@ -743,45 +755,32 @@ export default function App() {
           )}
         </section>
 
-        {/* Summary & Table Toolbar */}
-        <section className="flex flex-col gap-3">
+        {/* Band 3: The Signature — Full-Width Borderless Expense Reconciliation Ledger */}
+        <section className="flex flex-col gap-3" aria-label="경비청구 엑셀 미리보기 표">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-              <h2 className="text-base font-bold text-slate-900">엑셀 정리 미리보기</h2>
-              <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="rounded-full bg-slate-200/80 px-2.5 py-1 font-semibold text-slate-700 tabular-nums">
-                  총 {stats.count}건
-                </span>
-                <span className="rounded-full bg-blue-50 px-2.5 py-1 font-bold text-blue-700 tabular-nums">
-                  합계 {formatKRW(stats.totalAmount)}원
-                </span>
-                <span className="rounded-full bg-slate-100 px-2.5 py-1 font-medium text-slate-600 tabular-nums">
-                  부가세 {formatKRW(stats.totalVat)}원
-                </span>
-                {stats.dupCount > 0 && (
-                  <span className="rounded-full bg-amber-100 px-2.5 py-1 font-semibold text-amber-800 tabular-nums">
-                    중복의심 {stats.dupCount}건
-                  </span>
-                )}
-              </div>
+            <div>
+              <h2 className="text-lg font-medium text-ink">경비청구 장부</h2>
+              <p className="mt-0.5 text-xs text-muted">
+                엑셀 시트(Worksheet)와 동일한 11개 열입니다. 셀을 눌러 바로 고칠 수 있습니다.
+              </p>
             </div>
 
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={handleAddManualRow}
-                className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs transition hover:bg-slate-50"
+                className="dusk-btn dusk-btn-ghost"
               >
-                <Plus className="h-3.5 w-3.5" />
-                행 직접 추가 (교통비 등)
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                행 직접 추가
               </button>
               {rows.length > 0 && (
                 <button
                   type="button"
                   onClick={handleClearAll}
-                  className="inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-white px-3 py-1.5 text-xs font-semibold text-rose-600 transition hover:bg-rose-50"
+                  className="dusk-btn dusk-btn-danger-quiet"
                 >
-                  <Trash2 className="h-3.5 w-3.5" />
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
                   전체 삭제
                 </button>
               )}
@@ -794,10 +793,6 @@ export default function App() {
             onDelete={deleteRow}
             onInspect={(row) => setInspectedRowId(row.id)}
           />
-
-          <p className="text-right text-[11px] text-slate-400">
-            작업 중인 표는 브라우저에 자동 임시 저장됩니다 · 엑셀 내보내기 시 사용일시 최신순(내림차순)으로 정렬됩니다
-          </p>
         </section>
       </main>
 
