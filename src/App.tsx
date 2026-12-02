@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Upload,
   FileSpreadsheet,
+  FileArchive,
   Plus,
   Trash2,
   FolderUp,
@@ -17,6 +18,7 @@ import {
   downloadExpenseExcel,
   importExpenseExcelFile,
 } from './lib/excel';
+import { downloadReceiptsZip } from './lib/zip';
 import { recomputeDuplicates, sortExpenseRows } from './lib/duplicates';
 import { loadRows, loadSettings, saveRows, saveSettings } from './lib/storage';
 import { ExpenseTable } from './components/ExpenseTable';
@@ -48,9 +50,11 @@ export default function App() {
     null
   );
   const [ocrStageMap, setOcrStageMap] = useState<Record<string, string>>({});
+  const [isZipping, setIsZipping] = useState(false);
 
   const imageInputRef = useRef<HTMLInputElement>(null);
   const excelInputRef = useRef<HTMLInputElement>(null);
+  const fileMapRef = useRef<Map<string, File>>(new Map());
 
   useEffect(() => {
     saveSettings(settings);
@@ -78,6 +82,7 @@ export default function App() {
   }, []);
 
   const deleteRow = useCallback((id: string) => {
+    fileMapRef.current.delete(id);
     setRows((prev) => {
       const target = prev.find((r) => r.id === id);
       if (target?.imagePreviewUrl) {
@@ -123,6 +128,10 @@ export default function App() {
         };
         return { file, row };
       });
+
+      for (const { file, row } of createdEntries) {
+        fileMapRef.current.set(row.id, file);
+      }
 
       setRows((prev) =>
         sortExpenseRows(recomputeDuplicates([...createdEntries.map((e) => e.row), ...prev]))
@@ -256,8 +265,33 @@ export default function App() {
     rows.forEach((r) => {
       if (r.imagePreviewUrl) URL.revokeObjectURL(r.imagePreviewUrl);
     });
+    fileMapRef.current.clear();
     setRows([]);
     setInspectedRowId(null);
+  };
+
+  const handleDownloadZip = async () => {
+    const attachedCount = rows.filter((r) => fileMapRef.current.has(r.id)).length;
+    if (attachedCount === 0) {
+      showToast('ZIP으로 묶을 영수증 사진이 없습니다. 먼저 사진을 올려 주세요.', 'error');
+      return;
+    }
+    const stillRunning = rows.some(
+      (r) => r.ocrStatus === 'processing' || r.ocrStatus === 'pending'
+    );
+    if (stillRunning) {
+      showToast('아직 인식 중인 영수증이 있습니다. 완료 후 다시 눌러 주세요.', 'error');
+      return;
+    }
+    try {
+      setIsZipping(true);
+      const { archiveName, count } = await downloadReceiptsZip(rows, fileMapRef.current, settings);
+      showToast(`‘${archiveName}’ (${count}장) 파일을 저장했습니다.`, 'success');
+    } catch {
+      showToast('ZIP 파일을 만드는 중 오류가 발생했습니다.', 'error');
+    } finally {
+      setIsZipping(false);
+    }
   };
 
   const handleExport = (format: 'xls' | 'xlsx') => {
@@ -360,6 +394,21 @@ export default function App() {
             >
               <FolderUp className="h-4 w-4" aria-hidden="true" />
               기존 엑셀 불러오기
+            </button>
+
+            <button
+              type="button"
+              onClick={handleDownloadZip}
+              disabled={sessionReceiptCards.length === 0 || stats.processingCount > 0 || isZipping}
+              title="올린 영수증 사진을 날짜_메모_금액원 형식으로 묶어 다운로드"
+              className="dusk-btn dusk-btn-ghost"
+            >
+              {isZipping ? (
+                <Loader2 className="h-4 w-4 dusk-spin keep-motion" aria-hidden="true" />
+              ) : (
+                <FileArchive className="h-4 w-4" aria-hidden="true" />
+              )}
+              사진 ZIP{sessionReceiptCards.length > 0 ? ` (${sessionReceiptCards.length})` : ''}
             </button>
 
             <button
